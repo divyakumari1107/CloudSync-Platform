@@ -1,4 +1,45 @@
 services:
+  # ---------------------------------------------------------------------------
+  # Real Object Storage Emulators (Zero-Cost S3 + Azure Blob)
+  # ---------------------------------------------------------------------------
+  minio:
+    image: minio/minio:latest
+    container_name: cloudsync-minio
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    ports:
+      - "9001:9001"
+    expose:
+      - "9000"
+    volumes:
+      - minio-data:/data
+    networks:
+      - cloudsync-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 4s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: cloudsync-azurite
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data
+    expose:
+      - "10000"
+    volumes:
+      - azurite-data:/data
+    networks:
+      - cloudsync-net
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Multi-Cloud Compute & Replication Services
+  # ---------------------------------------------------------------------------
   aws_node:
     build: ./services/aws_node
     container_name: cloudsync-aws-node
@@ -8,6 +49,13 @@ services:
       - PORT=7001
       - CLOUD_PROVIDER=AWS
       - REGION=us-east-1
+      - MINIO_ENDPOINT=http://minio:9000
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
+      - S3_BUCKET=cloudsync-primary-vault
+    depends_on:
+      minio:
+        condition: service_healthy
     networks:
       - cloudsync-net
     healthcheck:
@@ -27,6 +75,9 @@ services:
       - PORT=7002
       - CLOUD_PROVIDER=AZURE
       - REGION=eastus2
+      - BLOB_CONTAINER=cloudsync-backup-vault
+    depends_on:
+      - azurite
     networks:
       - cloudsync-net
     healthcheck:
@@ -46,6 +97,37 @@ services:
       - PORT=7003
       - AWS_NODE_URL=http://aws_node:7001
       - AZURE_NODE_URL=http://azure_node:7002
+      - SYNC_INTERVAL_SECONDS=15
+    depends_on:
+      aws_node:
+        condition: service_healthy
+      azure_node:
+        condition: service_healthy
+    networks:
+      - cloudsync-net
+    restart: unless-stopped
+
+  dr_watchdog:
+    build: ./services/dr_watchdog
+    container_name: cloudsync-dr-watchdog
+    expose:
+      - "7004"
+    environment:
+      - PORT=7004
+      - AWS_NODE_URL=http://aws_node:7001
+      - AZURE_NODE_URL=http://azure_node:7002
+      - SYNC_DAEMON_URL=http://sync_daemon:7003
+      - INGRESS_URL=http://ingress:80
+      - POLL_INTERVAL_SECONDS=3
+      - FAILURE_THRESHOLD=2
+      - RECOVERY_THRESHOLD=2
+    depends_on:
+      aws_node:
+        condition: service_healthy
+      azure_node:
+        condition: service_healthy
+      sync_daemon:
+        condition: service_started
     networks:
       - cloudsync-net
     restart: unless-stopped
@@ -63,6 +145,61 @@ services:
         condition: service_healthy
       azure_node:
         condition: service_healthy
+      sync_daemon:
+        condition: service_started
+      dr_watchdog:
+        condition: service_started
+    networks:
+      - cloudsync-net
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # Observability Stack (Prometheus + Alertmanager + Grafana)
+  # ---------------------------------------------------------------------------
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: cloudsync-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+    depends_on:
+      - aws_node
+      - azure_node
+      - sync_daemon
+      - dr_watchdog
+    networks:
+      - cloudsync-net
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: cloudsync-alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    depends_on:
+      - dr_watchdog
+    networks:
+      - cloudsync-net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: cloudsync-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=cloudsync
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    depends_on:
+      - prometheus
     networks:
       - cloudsync-net
     restart: unless-stopped
@@ -70,3 +207,7 @@ services:
 networks:
   cloudsync-net:
     driver: bridge
+
+volumes:
+  minio-data:
+  azurite-data:

@@ -1,0 +1,15 @@
+global:
+  resolve_timeout: 1m
+
+route:
+  group_by: ["alertname", "cloud"]
+  group_wait: 5s
+  group_interval: 10s
+  repeat_interval: 5m
+  receiver: "cloudsync-watchdog"
+
+receivers:
+  - name: "cloudsync-watchdog"
+    webhook_configs:
+      - url: "http://dr_watchdog:7004/api/alerts/webhook"
+        send_resolved: true

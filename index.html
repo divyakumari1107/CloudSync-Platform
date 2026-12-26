@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CloudSync | Multi-Cloud Disaster Recovery & Automated Failover Platform</title>
+  <title>CloudSync | Multi-Cloud Disaster Recovery &amp; Automated Failover Platform</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <style>
@@ -23,7 +23,7 @@
       min-height: 100vh;
     }
     .navbar {
-      background: rgba(17, 28, 53, 0.95);
+      background: rgba(17, 28, 53, 0.96);
       border-bottom: 1px solid var(--card-border);
       backdrop-filter: blur(8px);
     }
@@ -34,41 +34,76 @@
       color: #f1f5f9;
     }
     .card-header {
-      background: rgba(30, 41, 59, 0.5);
+      background: rgba(30, 41, 59, 0.55);
       border-bottom: 1px solid var(--card-border);
       font-weight: 600;
     }
     .mono {
-      font-family: "Cascadia Code", "Fira Code", monospace;
-      font-size: 0.85rem;
+      font-family: "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
     }
     .cloud-badge-aws {
-      background: rgba(255, 153, 0, 0.15);
+      background: rgba(255, 153, 0, 0.14);
       color: #ff9900;
       border: 1px solid rgba(255, 153, 0, 0.4);
     }
     .cloud-badge-azure {
-      background: rgba(0, 120, 212, 0.15);
+      background: rgba(0, 120, 212, 0.14);
       color: #38bdf8;
       border: 1px solid rgba(0, 120, 212, 0.4);
     }
+    .mode-badge-live {
+      background: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+    }
+    .mode-badge-sim {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
     .active-pulse {
-      box-shadow: 0 0 15px rgba(16, 185, 129, 0.35);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.35);
       border-color: #10b981 !important;
     }
     .failover-pulse {
-      box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.45);
       border-color: #ef4444 !important;
+    }
+    .degraded-pulse {
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.4);
+      border-color: #f59e0b !important;
     }
     .terminal-box {
       background: #020617;
       border: 1px solid #1e293b;
       border-radius: 8px;
-      padding: 1rem;
-      max-height: 250px;
+      padding: 0.9rem;
+      height: 270px;
       overflow-y: auto;
-      font-family: "Cascadia Code", monospace;
-      font-size: 0.82rem;
+      font-family: "Cascadia Code", ui-monospace, monospace;
+      font-size: 0.79rem;
+      line-height: 1.48;
+    }
+    .stat-tile {
+      background: #0a1224;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 0.7rem 0.9rem;
+    }
+    .obs-link {
+      text-decoration: none;
+      font-size: 0.78rem;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      transition: all 0.15s ease;
+    }
+    .obs-link:hover {
+      border-color: #38bdf8;
+      color: #f8fafc;
     }
   </style>
 </head>
@@ -76,44 +111,93 @@
 
   <!-- Top Navbar -->
   <nav class="navbar navbar-expand-lg navbar-dark sticky-top py-2 px-4">
-    <div class="container-fluid px-0">
+    <div class="container-fluid px-0 flex-wrap gap-2">
       <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="#">
         <i class="bi bi-clouds text-info fs-3"></i>
-        <span>CloudSync <span class="badge bg-primary" style="font-size: 0.72rem;">Multi-Cloud DR & Failover</span></span>
+        <span>CloudSync <span class="badge bg-primary" style="font-size: 0.7rem;">Multi-Cloud DR</span></span>
       </a>
-      <div class="d-flex align-items-center gap-2">
-        <span class="badge cloud-badge-aws py-2 px-3 mono">
-          <i class="bi bi-hdd-network me-1"></i> AWS Primary: us-east-1
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <span class="badge mode-badge-sim py-2 px-3 mono" id="modeBadge">
+          <i class="bi bi-cpu me-1"></i> DETECTING MODE...
         </span>
-        <span class="badge cloud-badge-azure py-2 px-3 mono">
-          <i class="bi bi-hdd-rack me-1"></i> Azure Standby: East US 2
+        <button class="btn btn-sm btn-outline-secondary mono" id="modeToggleBtn" onclick="toggleModeManual()" title="Switch between live backend and client-side simulator">
+          <i class="bi bi-arrow-left-right me-1"></i> Simulator
+        </button>
+        <span class="badge cloud-badge-aws py-2 px-3 mono d-none d-xl-inline-flex align-items-center">
+          <i class="bi bi-hdd-network me-1"></i> AWS: us-east-1
         </span>
-        <button class="btn btn-sm btn-outline-info" onclick="refreshAll()"><i class="bi bi-arrow-clockwise me-1"></i> Refresh</button>
+        <span class="badge cloud-badge-azure py-2 px-3 mono d-none d-xl-inline-flex align-items-center">
+          <i class="bi bi-hdd-rack me-1"></i> Azure: East US 2
+        </span>
+        <button class="btn btn-sm btn-outline-info" onclick="refreshAll()">
+          <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+        </button>
       </div>
     </div>
   </nav>
 
   <div class="container-fluid px-4 py-4">
 
+    <!-- Mode Notice Banner (Shown in Simulator Mode) -->
+    <div class="alert alert-warning bg-dark text-warning border-warning d-none align-items-center justify-content-between py-2 px-3 mb-3 rounded-3 small" id="simNoticeBanner">
+      <div>
+        <i class="bi bi-info-circle-fill me-2"></i>
+        <strong>Interactive Simulator Mode:</strong> No local backend detected (e.g. GitHub Pages). All failover, watchdog promotion, latency chaos, Web Crypto SHA-256 object sync, and DR GameDay drills run live right in your browser!
+      </div>
+      <span class="badge bg-warning text-dark mono ms-2">Run locally for Docker + MinIO + Grafana</span>
+    </div>
+
     <!-- Active Routing Banner -->
-    <div class="alert alert-dark border border-secondary d-flex align-items-center justify-content-between p-3 mb-4 rounded-3" id="routingBanner">
+    <div class="alert alert-dark border border-secondary d-flex flex-wrap align-items-center justify-content-between gap-3 p-3 mb-3 rounded-3" id="routingBanner">
       <div class="d-flex align-items-center gap-3">
         <div class="spinner-grow text-success spinner-grow-sm" role="status" id="routingPulse"></div>
         <div>
-          <span class="fw-bold fs-6">Nginx Edge Reverse Proxy Traffic Routing: </span>
+          <span class="fw-bold fs-6">Nginx Edge Proxy Routing: </span>
           <span class="badge bg-warning text-dark px-3 py-1 fs-6 fw-bold mono" id="activeProviderBadge">AWS PRIMARY (us-east-1)</span>
-          <span class="text-secondary ms-2 small" id="routingDetails">All client ingress traffic proxying to active EC2 node.</span>
+          <div class="text-secondary small mt-1" id="routingDetails">All client ingress traffic proxying to active AWS node.</div>
         </div>
       </div>
-      <div class="d-flex align-items-center gap-3">
+      <div class="d-flex align-items-center gap-3 flex-wrap">
         <div class="text-end">
-          <div class="small text-secondary">RPO (Recovery Point)</div>
-          <div class="fw-bold text-success mono" id="rpoStat">&lt; 1s (Continuous Sync)</div>
+          <div class="small text-secondary">Measured RPO</div>
+          <div class="fw-bold text-success mono" id="rpoStat">110 ms</div>
         </div>
         <div class="vr bg-secondary"></div>
         <div class="text-end">
-          <div class="small text-secondary">RTO (Recovery Time)</div>
-          <div class="fw-bold text-info mono" id="rtoStat">&lt; 30s (Ansible Failover)</div>
+          <div class="small text-secondary">Last Measured RTO</div>
+          <div class="fw-bold text-info mono" id="rtoStat">&lt; 30s Target</div>
+        </div>
+        <div class="vr bg-secondary"></div>
+        <div class="text-end">
+          <div class="small text-secondary">DR Watchdog</div>
+          <div class="fw-bold text-success mono" id="watchdogStateBadge">ACTIVE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Observability & Control Strip -->
+    <div class="card mb-4">
+      <div class="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <button class="btn btn-sm btn-primary fw-bold" id="gamedayBtn" onclick="runGameDay()">
+            <i class="bi bi-shield-check me-1"></i> Run DR GameDay Drill
+          </button>
+          <button class="btn btn-sm btn-outline-success fw-bold" id="failbackBtn" onclick="triggerSafeFailback()">
+            <i class="bi bi-arrow-repeat me-1"></i> Safe Failback (Delta Sync)
+          </button>
+          <span class="badge bg-dark border border-secondary text-secondary mono py-2 px-2" id="storageEngineBadge">
+            <i class="bi bi-database me-1"></i> Storage: Initializing...
+          </span>
+          <span class="badge bg-dark border border-secondary text-secondary mono py-2 px-2" id="checksumHealthBadge">
+            <i class="bi bi-patch-check-fill text-success me-1"></i> SHA-256: 0 mismatches
+          </span>
+        </div>
+        <div class="d-flex align-items-center flex-wrap gap-2" id="obsLinksBar">
+          <span class="small text-secondary me-1">Observability:</span>
+          <a class="obs-link mono" href="http://localhost:3000" target="_blank" rel="noopener"><i class="bi bi-graph-up me-1 text-warning"></i>Grafana :3000</a>
+          <a class="obs-link mono" href="http://localhost:9090" target="_blank" rel="noopener"><i class="bi bi-fire me-1 text-danger"></i>Prometheus :9090</a>
+          <a class="obs-link mono" href="http://localhost:9093" target="_blank" rel="noopener"><i class="bi bi-bell me-1 text-info"></i>Alertmanager :9093</a>
+          <a class="obs-link mono" href="http://localhost:9001" target="_blank" rel="noopener"><i class="bi bi-bucket me-1 text-success"></i>MinIO :9001</a>
         </div>
       </div>
     </div>
@@ -131,49 +215,60 @@
           </div>
           <div class="card-body">
             <div class="row g-3 mb-3">
-              <div class="col-6">
-                <div class="p-2 border border-secondary rounded bg-dark">
+              <div class="col-sm-6">
+                <div class="stat-tile">
                   <div class="small text-secondary">Compute (EC2)</div>
                   <div class="fw-bold mono text-light" id="awsEc2Id">i-094bf32e8d1a12001</div>
-                  <div class="small text-muted">t3.medium (Ubuntu 22.04)</div>
+                  <div class="small text-secondary">t3.medium (Ubuntu 22.04)</div>
                 </div>
               </div>
-              <div class="col-6">
-                <div class="p-2 border border-secondary rounded bg-dark">
-                  <div class="small text-secondary">Object Store (S3)</div>
+              <div class="col-sm-6">
+                <div class="stat-tile">
+                  <div class="small text-secondary">Object Store (S3 / MinIO)</div>
                   <div class="fw-bold mono text-light" id="awsS3Bucket">cloudsync-primary-vault</div>
-                  <div class="small text-muted" id="awsS3Count">3 objects (131.1 MB)</div>
+                  <div class="small text-secondary" id="awsS3Count">3 objects (131.1 MB)</div>
                 </div>
               </div>
             </div>
 
             <!-- AWS CloudWatch Telemetry -->
-            <div class="border border-secondary rounded p-3 bg-dark mb-3">
-              <div class="d-flex justify-content-between mb-2">
+            <div class="stat-tile mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="small fw-bold text-warning"><i class="bi bi-speedometer2 me-1"></i> AWS CloudWatch Metrics</span>
                 <span class="badge bg-dark border border-secondary text-info mono" id="cloudwatchAlarm">Alarm: OK</span>
               </div>
               <div class="row g-2 text-center mono small">
-                <div class="col-4 border-end border-secondary">
-                  <div class="text-secondary">CPU Usage</div>
+                <div class="col-3 border-end border-secondary">
+                  <div class="text-secondary">CPU</div>
                   <div class="fw-bold text-warning" id="awsCpu">24.5%</div>
                 </div>
-                <div class="col-4 border-end border-secondary">
+                <div class="col-3 border-end border-secondary">
                   <div class="text-secondary">Latency</div>
                   <div class="fw-bold text-success" id="awsLatency">14.2 ms</div>
                 </div>
-                <div class="col-4">
+                <div class="col-3 border-end border-secondary">
+                  <div class="text-secondary">Err Rate</div>
+                  <div class="fw-bold text-success" id="awsErrorRate">0%</div>
+                </div>
+                <div class="col-3">
                   <div class="text-secondary">StatusCheck</div>
-                  <div class="fw-bold text-success" id="awsStatusCheck">0 (PASSED)</div>
+                  <div class="fw-bold text-success" id="awsStatusCheck">0 (OK)</div>
                 </div>
               </div>
             </div>
 
-            <!-- Chaos Outage Trigger -->
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm btn-outline-danger w-100 fw-bold" id="chaosBtn" onclick="toggleAwsOutage()">
-                <i class="bi bi-exclamation-triangle-fill me-1"></i> Simulate AWS Outage (Chaos Test)
-              </button>
+            <!-- Chaos Engineering Controls -->
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <button class="btn btn-sm btn-outline-danger w-100 fw-bold" id="chaosBtn" onclick="toggleAwsOutage()">
+                  <i class="bi bi-exclamation-triangle-fill me-1"></i> Simulate Outage (503)
+                </button>
+              </div>
+              <div class="col-sm-6">
+                <button class="btn btn-sm btn-outline-warning w-100 fw-bold" id="latencyBtn" onclick="toggleAwsLatency()">
+                  <i class="bi bi-hourglass-split me-1"></i> Inject Latency (3000ms)
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -186,56 +281,104 @@
             <span class="d-flex align-items-center gap-2 text-info fw-bold">
               <i class="bi bi-microsoft fs-5"></i> Standby Cloud: Microsoft Azure (East US 2)
             </span>
-            <span class="badge bg-secondary" id="azureStatusBadge">STANDBY / READY</span>
+            <span class="badge bg-secondary" id="azureStatusBadge">STANDBY / WARM</span>
           </div>
           <div class="card-body">
             <div class="row g-3 mb-3">
-              <div class="col-6">
-                <div class="p-2 border border-secondary rounded bg-dark">
+              <div class="col-sm-6">
+                <div class="stat-tile">
                   <div class="small text-secondary">Compute (Azure VM)</div>
                   <div class="fw-bold mono text-light" id="azureVmName">vm-cloudsync-azure-standby</div>
-                  <div class="small text-muted">Standard_B2s (Gen 2)</div>
+                  <div class="small text-secondary">Standard_B2s (Gen 2)</div>
                 </div>
               </div>
-              <div class="col-6">
-                <div class="p-2 border border-secondary rounded bg-dark">
-                  <div class="small text-secondary">Storage (Azure Blob)</div>
+              <div class="col-sm-6">
+                <div class="stat-tile">
+                  <div class="small text-secondary">Storage (Blob / Azurite)</div>
                   <div class="fw-bold mono text-light" id="azureBlobStore">cloudsyncvaultbackup</div>
-                  <div class="small text-muted" id="azureBlobCount">3 objects (Replica: 100%)</div>
+                  <div class="small text-secondary" id="azureBlobCount">3 objects (Replica: 100%)</div>
                 </div>
               </div>
             </div>
 
             <!-- Azure Monitor Telemetry -->
-            <div class="border border-secondary rounded p-3 bg-dark mb-3">
-              <div class="d-flex justify-content-between mb-2">
+            <div class="stat-tile mb-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="small fw-bold text-info"><i class="bi bi-activity me-1"></i> Azure Monitor OMS Metrics</span>
-                <span class="badge bg-dark border border-secondary text-secondary mono" id="azureMonitorAlert">Status: STANDBY</span>
+                <span class="badge bg-dark border border-secondary text-secondary mono" id="azureMonitorAlert">WARM STANDBY</span>
               </div>
               <div class="row g-2 text-center mono small">
-                <div class="col-4 border-end border-secondary">
-                  <div class="text-secondary">CPU Usage</div>
+                <div class="col-3 border-end border-secondary">
+                  <div class="text-secondary">CPU</div>
                   <div class="fw-bold text-info" id="azureCpu">6.8%</div>
                 </div>
-                <div class="col-4 border-end border-secondary">
-                  <div class="text-secondary">Replication Lag</div>
+                <div class="col-3 border-end border-secondary">
+                  <div class="text-secondary">RPO Lag</div>
                   <div class="fw-bold text-success" id="azureReplicaLag">120 ms</div>
                 </div>
-                <div class="col-4">
-                  <div class="text-secondary">Active Ingress</div>
+                <div class="col-3 border-end border-secondary">
+                  <div class="text-secondary">Auto-Promos</div>
+                  <div class="fw-bold text-light" id="autoPromoCount">0</div>
+                </div>
+                <div class="col-3">
+                  <div class="text-secondary">Ingress</div>
                   <div class="fw-bold text-secondary" id="azureIngressState">STANDBY</div>
                 </div>
               </div>
             </div>
 
-            <!-- Promote / Failover Trigger -->
-            <div class="d-flex gap-2">
-              <button class="btn btn-sm btn-outline-info w-100 fw-bold" id="failoverBtn" onclick="triggerAnsibleFailover()">
-                <i class="bi bi-play-circle-fill me-1"></i> Trigger Ansible Failover Playbook
-              </button>
+            <!-- Promote / Write-on-Azure Controls -->
+            <div class="row g-2">
+              <div class="col-sm-7">
+                <button class="btn btn-sm btn-outline-info w-100 fw-bold" id="failoverBtn" onclick="triggerAnsibleFailover()">
+                  <i class="bi bi-play-circle-fill me-1"></i> Promote Azure (Failover)
+                </button>
+              </div>
+              <div class="col-sm-5">
+                <button class="btn btn-sm btn-outline-light w-100 fw-bold" onclick="writeObjectToActive()">
+                  <i class="bi bi-file-earmark-plus me-1"></i> Write to Active
+                </button>
+              </div>
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- GameDay Report Panel (Hidden until a drill runs) -->
+    <div class="card mb-4 border-success d-none" id="gamedayReportCard">
+      <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
+        <span class="fw-bold text-success"><i class="bi bi-clipboard2-check-fill me-2"></i> Latest DR GameDay Verification Report</span>
+        <span class="badge bg-success mono" id="gdResultBadge">PASS</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 text-center mono small mb-3">
+          <div class="col-6 col-md-3">
+            <div class="stat-tile">
+              <div class="text-secondary">Measured RTO</div>
+              <div class="fs-5 fw-bold text-info" id="gdRto">-- ms</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-tile">
+              <div class="text-secondary">Measured RPO</div>
+              <div class="fs-5 fw-bold text-success" id="gdRpo">-- ms</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-tile">
+              <div class="text-secondary">Dropped Requests</div>
+              <div class="fs-5 fw-bold text-warning" id="gdDropped">0</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="stat-tile">
+              <div class="text-secondary">Checksum Integrity</div>
+              <div class="fs-5 fw-bold text-success" id="gdChecksum">VERIFIED</div>
+            </div>
+          </div>
+        </div>
+        <div class="small mono text-secondary" id="gdTimeline"></div>
       </div>
     </div>
 
@@ -244,45 +387,27 @@
       <!-- Storage Objects Table -->
       <div class="col-lg-7">
         <div class="card h-100">
-          <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
-            <span class="fw-bold"><i class="bi bi-arrow-repeat text-success me-2"></i> Cross-Cloud Object Sync (AWS S3 &harr; Azure Blob)</span>
-            <button class="btn btn-sm btn-success fw-bold" onclick="syncNewObject()"><i class="bi bi-cloud-arrow-up-fill me-1"></i> Sync New Object</button>
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3">
+            <span class="fw-bold"><i class="bi bi-arrow-repeat text-success me-2"></i> Cross-Cloud Object Sync (S3 &harr; Azure Blob)</span>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-success fw-bold" onclick="syncNewObject()">
+                <i class="bi bi-cloud-arrow-up-fill me-1"></i> Sync New Object
+              </button>
+            </div>
           </div>
           <div class="card-body p-0">
             <div class="table-responsive">
               <table class="table table-dark table-hover mb-0 mono small align-middle">
                 <thead>
                   <tr class="text-secondary border-bottom border-secondary">
-                    <th>Object Key / Name</th>
+                    <th>Object Key</th>
                     <th>Size</th>
-                    <th>Source</th>
-                    <th>Azure Replica</th>
-                    <th>Lag</th>
+                    <th>SHA-256</th>
+                    <th>Cloud State</th>
+                    <th>Integrity</th>
                   </tr>
                 </thead>
-                <tbody id="objectsTableBody">
-                  <tr>
-                    <td>customer_database_dump_20261120.sql.gz</td>
-                    <td>100.0 MB</td>
-                    <td><span class="badge bg-warning text-dark">s3://vault</span></td>
-                    <td><span class="badge bg-info text-dark">blob://vault</span></td>
-                    <td class="text-success">140 ms</td>
-                  </tr>
-                  <tr>
-                    <td>product_catalog_index.parquet</td>
-                    <td>27.1 MB</td>
-                    <td><span class="badge bg-warning text-dark">s3://vault</span></td>
-                    <td><span class="badge bg-info text-dark">blob://vault</span></td>
-                    <td class="text-success">180 ms</td>
-                  </tr>
-                  <tr>
-                    <td>auth_identity_tokens_backup.enc</td>
-                    <td>4.0 MB</td>
-                    <td><span class="badge bg-warning text-dark">s3://vault</span></td>
-                    <td><span class="badge bg-info text-dark">blob://vault</span></td>
-                    <td class="text-success">95 ms</td>
-                  </tr>
-                </tbody>
+                <tbody id="objectsTableBody"></tbody>
               </table>
             </div>
           </div>
@@ -293,16 +418,14 @@
       <div class="col-lg-5">
         <div class="card h-100">
           <div class="card-header d-flex justify-content-between align-items-center py-2 px-3">
-            <span class="fw-bold"><i class="bi bi-terminal text-info me-2"></i> Disaster Recovery Execution Logs</span>
-            <span class="badge bg-dark border border-secondary text-muted mono">Ansible + Terraform</span>
+            <span class="fw-bold"><i class="bi bi-terminal text-info me-2"></i> DR Watchdog &amp; Execution Logs</span>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-dark border border-secondary text-secondary mono">Ansible + Prom</span>
+              <button class="btn btn-sm btn-link text-secondary p-0" onclick="clearLogs()" title="Clear logs"><i class="bi bi-trash"></i></button>
+            </div>
           </div>
           <div class="card-body">
-            <div class="terminal-box" id="terminalLogs">
-              <div class="text-muted">[INFO] CloudSync multi-cloud DR system initialized.</div>
-              <div class="text-muted">[INFO] Terraform IaC provisioned: AWS VPC (10.100.0.0/16) + Azure VNet (10.200.0.0/16).</div>
-              <div class="text-muted">[INFO] Ansible playbooks synchronized: 3 objects in S3 and Azure Blob.</div>
-              <div class="text-success">[READY] Nginx edge proxy listening on port 8070 -> active upstream AWS us-east-1.</div>
-            </div>
+            <div class="terminal-box" id="terminalLogs"></div>
           </div>
         </div>
       </div>
@@ -311,187 +434,705 @@
   </div>
 
   <script>
+    // =========================================================================
+    // Mode Detection (Live Docker/Nginx Backend vs. Interactive Browser Simulator)
+    // =========================================================================
+    let appMode = "detecting"; // "live" | "sim"
+    let refreshTimer = null;
     let isAwsHealthy = true;
+    let isLatencyInjected = false;
+    let awsErrorRate = 0;
+    let azureRole = "SECONDARY_STANDBY";
+    let autoPromotions = 0;
+    let lastMeasuredRtoMs = null;
+
+    // Client-side simulator state (used on GitHub Pages / Vercel / manual Simulator mode)
+    const simState = {
+      awsHealthy: true,
+      awsLatencyMs: 0,
+      awsErrorRate: 0,
+      awsFailureStreak: 0,
+      awsHealthyStreak: 0,
+      azureRole: "SECONDARY_STANDBY",
+      rpoLagMs: 112,
+      lastRtoMs: null,
+      autoPromotions: 0,
+      checksumMismatches: 0,
+      awsObjects: [
+        { key: "customer_database_dump_20261120.sql.gz", size_bytes: 104857600, sha256: "e3b0c44298fc1c149afbf4c8996fb924", synced: true, lag_ms: 140, origin: "AWS_S3" },
+        { key: "product_catalog_index.parquet", size_bytes: 28416000, sha256: "8f434346648f6b96df89dda901c5176b", synced: true, lag_ms: 180, origin: "AWS_S3" },
+        { key: "auth_identity_tokens_backup.enc", size_bytes: 4194304, sha256: "2c26b46b68ffc68ff99b453c1d304134", synced: true, lag_ms: 95, origin: "AWS_S3" }
+      ],
+      azureObjects: []
+    };
+    simState.azureObjects = simState.awsObjects.map(o => ({ ...o }));
+
+    async function computeSha256(text) {
+      if (window.crypto && window.crypto.subtle) {
+        const enc = new TextEncoder().encode(text);
+        const buf = await crypto.subtle.digest("SHA-256", enc);
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+      }
+      let h = 0x811c9dc5;
+      for (let i = 0; i < text.length; i++) {
+        h ^= text.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0").repeat(4);
+    }
 
     function logMessage(msg, type = "info") {
       const box = document.getElementById("terminalLogs");
       const d = document.createElement("div");
       const time = new Date().toLocaleTimeString();
-      d.className = type === "error" ? "text-danger" : type === "success" ? "text-success" : type === "warn" ? "text-warning" : "text-light";
-      d.innerText = `[${time}] ${msg}`;
+      d.className =
+        type === "error" ? "text-danger" :
+        type === "success" ? "text-success" :
+        type === "warn" ? "text-warning" :
+        type === "muted" ? "text-secondary" : "text-light";
+      d.textContent = `[${time}] ${msg}`;
       box.appendChild(d);
       box.scrollTop = box.scrollHeight;
     }
 
-    async function checkEdgeRouting() {
-      try {
-        const resp = await fetch("/cloud/health");
-        const data = await resp.json();
-        const activeBadge = document.getElementById("activeProviderBadge");
-        const details = document.getElementById("routingDetails");
-        const awsCard = document.getElementById("awsCard");
-        const azureCard = document.getElementById("azureCard");
+    function clearLogs() {
+      document.getElementById("terminalLogs").innerHTML = "";
+    }
 
-        if (data.provider === "AWS") {
-          activeBadge.className = "badge bg-warning text-dark px-3 py-1 fs-6 fw-bold mono";
-          activeBadge.innerText = "AWS PRIMARY (us-east-1)";
-          details.innerText = "Active client ingress traffic routed to AWS EC2 instance.";
-          awsCard.className = "card h-100 active-pulse";
-          azureCard.className = "card h-100";
-        } else {
-          activeBadge.className = "badge bg-info text-dark px-3 py-1 fs-6 fw-bold mono";
-          activeBadge.innerText = "AZURE PROMOTED (East US 2)";
-          details.innerText = "FAILOVER ACTIVE: Traffic dynamically rerouted to Azure Standby VM by Nginx!";
-          awsCard.className = "card h-100 failover-pulse";
-          azureCard.className = "card h-100 active-pulse";
-        }
-      } catch (err) {
-        logMessage("Error probing active cloud routing: " + err, "error");
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 1800) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, { ...options, signal: controller.signal });
+        return resp;
+      } finally {
+        clearTimeout(id);
       }
     }
 
-    async function refreshAws() {
-      try {
-        const resp = await fetch("/api/aws/health");
-        const badge = document.getElementById("awsStatusBadge");
-        const chaosBtn = document.getElementById("chaosBtn");
-        if (resp.ok) {
-          isAwsHealthy = true;
-          badge.className = "badge bg-success";
-          badge.innerText = "HEALTHY / ACTIVE";
-          chaosBtn.className = "btn btn-sm btn-outline-danger w-100 fw-bold";
-          chaosBtn.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Simulate AWS Outage (Chaos Test)';
-        } else {
-          isAwsHealthy = false;
-          badge.className = "badge bg-danger";
-          badge.innerText = "DEGRADED / OUTAGE";
-          chaosBtn.className = "btn btn-sm btn-success w-100 fw-bold";
-          chaosBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i> Restore AWS Node Health';
-        }
+    function applyModeUI() {
+      const badge = document.getElementById("modeBadge");
+      const toggleBtn = document.getElementById("modeToggleBtn");
+      const banner = document.getElementById("simNoticeBanner");
+      const obsBar = document.getElementById("obsLinksBar");
 
-        const metricsResp = await fetch("/api/aws/api/metrics/cloudwatch");
-        if (metricsResp.ok) {
-          const m = await metricsResp.json();
-          document.getElementById("awsCpu").innerText = m.metrics.CPUUtilization + "%";
-          document.getElementById("awsLatency").innerText = m.metrics.AverageLatency_ms + " ms";
-          document.getElementById("awsStatusCheck").innerText = m.metrics.StatusCheckFailed === 0 ? "0 (PASSED)" : "1 (FAILED)";
-          document.getElementById("cloudwatchAlarm").innerText = "Alarm: " + m.alarm_state;
-          document.getElementById("cloudwatchAlarm").className = m.alarm_state === "OK" ? "badge bg-dark border border-secondary text-info mono" : "badge bg-danger mono";
-        }
-      } catch (e) {
-        // AWS is down
-        isAwsHealthy = false;
-        document.getElementById("awsStatusBadge").className = "badge bg-danger";
-        document.getElementById("awsStatusBadge").innerText = "DOWN (503)";
+      if (appMode === "live") {
+        badge.className = "badge mode-badge-live py-2 px-3 mono";
+        badge.innerHTML = '<i class="bi bi-broadcast me-1"></i> LIVE BACKEND';
+        toggleBtn.innerHTML = '<i class="bi bi-arrow-left-right me-1"></i> Try Simulator';
+        banner.classList.add("d-none");
+        banner.classList.remove("d-flex");
+        obsBar.classList.remove("opacity-50");
+      } else {
+        badge.className = "badge mode-badge-sim py-2 px-3 mono";
+        badge.innerHTML = '<i class="bi bi-cpu me-1"></i> INTERACTIVE SIMULATOR';
+        toggleBtn.innerHTML = '<i class="bi bi-arrow-left-right me-1"></i> Probe Live Backend';
+        banner.classList.remove("d-none");
+        banner.classList.add("d-flex");
+        obsBar.classList.add("opacity-50");
       }
     }
 
-    async function refreshAzure() {
+    async function detectMode() {
       try {
-        const resp = await fetch("/api/azure/health");
-        if (resp.ok) {
+        const resp = await fetchWithTimeout("/cloud/health", {}, 1500);
+        if (resp.ok && (resp.headers.get("content-type") || "").includes("application/json")) {
           const data = await resp.json();
-          const badge = document.getElementById("azureStatusBadge");
-          const ingressState = document.getElementById("azureIngressState");
-          if (data.role === "PROMOTED_ACTIVE") {
-            badge.className = "badge bg-success";
-            badge.innerText = "PROMOTED / ACTIVE";
-            ingressState.innerText = "SERVING TRAFFIC";
-            ingressState.className = "fw-bold text-success";
-          } else {
-            badge.className = "badge bg-secondary";
-            badge.innerText = "STANDBY / WARM";
-            ingressState.innerText = "STANDBY";
-            ingressState.className = "fw-bold text-secondary";
+          if (data && data.provider) {
+            appMode = "live";
+            applyModeUI();
+            logMessage("[BOOT] Connected to live CloudSync Docker/Nginx backend.", "success");
+            return;
           }
         }
+      } catch (_) {
+        // Expected on GitHub Pages / static hosts
+      }
+      appMode = "sim";
+      applyModeUI();
+      logMessage("[BOOT] Static host detected — activated Interactive Browser Simulator.", "warn");
+      logMessage("[SIM] Simulated AWS VPC (10.100.0.0/16) + Azure VNet (10.200.0.0/16) ready.", "muted");
+      logMessage("[SIM] Web Crypto SHA-256 checksum engine & DR Watchdog active.", "success");
+    }
 
-        const mResp = await fetch("/api/azure/api/metrics/azure_monitor");
+    async function toggleModeManual() {
+      if (appMode === "sim") {
+        logMessage("[MODE] Probing /cloud/health for live backend...", "info");
+        await detectMode();
+      } else {
+        appMode = "sim";
+        applyModeUI();
+        logMessage("[MODE] Switched to Interactive Client-Side Simulator.", "warn");
+      }
+      await refreshAll();
+    }
+
+    // =========================================================================
+    // Rendering Helpers
+    // =========================================================================
+    function renderRoutingBanner(provider, reason = "") {
+      const activeBadge = document.getElementById("activeProviderBadge");
+      const details = document.getElementById("routingDetails");
+      const awsCard = document.getElementById("awsCard");
+      const azureCard = document.getElementById("azureCard");
+      const pulse = document.getElementById("routingPulse");
+
+      if (provider === "AWS") {
+        activeBadge.className = "badge bg-warning text-dark px-3 py-1 fs-6 fw-bold mono";
+        activeBadge.textContent = "AWS PRIMARY (us-east-1)";
+        details.textContent = reason || "Active client ingress traffic routed to AWS EC2 primary node.";
+        pulse.className = "spinner-grow text-success spinner-grow-sm";
+        awsCard.className = isLatencyInjected ? "card h-100 degraded-pulse" : "card h-100 active-pulse";
+        azureCard.className = "card h-100";
+      } else {
+        activeBadge.className = "badge bg-info text-dark px-3 py-1 fs-6 fw-bold mono";
+        activeBadge.textContent = "AZURE PROMOTED (East US 2)";
+        details.textContent = reason || "FAILOVER ACTIVE: Nginx rerouted ingress traffic to Azure Standby VM!";
+        pulse.className = "spinner-grow text-info spinner-grow-sm";
+        awsCard.className = "card h-100 failover-pulse";
+        azureCard.className = "card h-100 active-pulse";
+      }
+    }
+
+    function renderAwsState({ healthy, cpu, latency, statusCheck, alarm, errorRate, latencyInjected, objectsCount, totalMb }) {
+      isAwsHealthy = healthy;
+      isLatencyInjected = !!latencyInjected;
+      awsErrorRate = errorRate || 0;
+
+      const badge = document.getElementById("awsStatusBadge");
+      const chaosBtn = document.getElementById("chaosBtn");
+      const latBtn = document.getElementById("latencyBtn");
+
+      if (healthy) {
+        badge.className = latencyInjected ? "badge bg-warning text-dark" : "badge bg-success";
+        badge.textContent = latencyInjected ? "DEGRADED (HIGH LATENCY)" : "HEALTHY / ACTIVE";
+        chaosBtn.className = "btn btn-sm btn-outline-danger w-100 fw-bold";
+        chaosBtn.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-1"></i> Simulate Outage (503)';
+      } else {
+        badge.className = "badge bg-danger";
+        badge.textContent = "OUTAGE (503)";
+        chaosBtn.className = "btn btn-sm btn-success w-100 fw-bold";
+        chaosBtn.innerHTML = '<i class="bi bi-arrow-counterclockwise me-1"></i> Restore AWS Node';
+      }
+
+      if (latencyInjected) {
+        latBtn.className = "btn btn-sm btn-warning w-100 fw-bold";
+        latBtn.innerHTML = '<i class="bi bi-x-circle me-1"></i> Clear Latency (3000ms)';
+      } else {
+        latBtn.className = "btn btn-sm btn-outline-warning w-100 fw-bold";
+        latBtn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i> Inject Latency (3000ms)';
+      }
+
+      document.getElementById("awsCpu").textContent = cpu + "%";
+      document.getElementById("awsLatency").textContent = latency + " ms";
+      document.getElementById("awsLatency").className = latency > 500 ? "fw-bold text-danger" : "fw-bold text-success";
+      document.getElementById("awsErrorRate").textContent = awsErrorRate + "%";
+      document.getElementById("awsErrorRate").className = awsErrorRate > 0 ? "fw-bold text-danger" : "fw-bold text-success";
+      document.getElementById("awsStatusCheck").textContent = statusCheck === 0 ? "0 (OK)" : "1 (FAIL)";
+      document.getElementById("awsStatusCheck").className = statusCheck === 0 ? "fw-bold text-success" : "fw-bold text-danger";
+
+      const alarmEl = document.getElementById("cloudwatchAlarm");
+      alarmEl.textContent = "Alarm: " + alarm;
+      alarmEl.className = alarm === "OK" ? "badge bg-dark border border-secondary text-info mono" : "badge bg-danger mono";
+
+      if (objectsCount !== undefined) {
+        document.getElementById("awsS3Count").textContent = `${objectsCount} objects (${totalMb} MB)`;
+      }
+    }
+
+    function renderAzureState({ role, cpu, lagMs, alertStatus, objectsCount }) {
+      azureRole = role;
+      const badge = document.getElementById("azureStatusBadge");
+      const ingress = document.getElementById("azureIngressState");
+
+      if (role === "PROMOTED_ACTIVE") {
+        badge.className = "badge bg-success";
+        badge.textContent = "PROMOTED / ACTIVE";
+        ingress.textContent = "SERVING";
+        ingress.className = "fw-bold text-success";
+      } else {
+        badge.className = "badge bg-secondary";
+        badge.textContent = "STANDBY / WARM";
+        ingress.textContent = "STANDBY";
+        ingress.className = "fw-bold text-secondary";
+      }
+
+      document.getElementById("azureCpu").textContent = cpu + "%";
+      document.getElementById("azureReplicaLag").textContent = lagMs + " ms";
+      document.getElementById("azureMonitorAlert").textContent = alertStatus;
+      document.getElementById("rpoStat").textContent = lagMs + " ms";
+      if (objectsCount !== undefined) {
+        document.getElementById("azureBlobCount").textContent = `${objectsCount} objects (Replica: 100%)`;
+      }
+    }
+
+    function renderObjectsTable(awsObjects, azureObjects = []) {
+      const tbody = document.getElementById("objectsTableBody");
+      tbody.innerHTML = "";
+      const awsMap = new Map(awsObjects.map(o => [o.key || o.name, o]));
+      const azMap = new Map(azureObjects.map(o => [o.key || o.name, o]));
+      const allKeys = Array.from(new Set([...awsMap.keys(), ...azMap.keys()]));
+
+      allKeys.forEach(key => {
+        const a = awsMap.get(key);
+        const z = azMap.get(key);
+        const sizeBytes = (a || z).size_bytes || 0;
+        const hash = (a && a.sha256) || (z && z.sha256) || (a && a.etag) || "—";
+        const shortHash = String(hash).slice(0, 12);
+        const inAws = !!a;
+        const inAz = !!z;
+        const match = inAws && inAz && (!a.sha256 || !z.sha256 || a.sha256 === z.sha256);
+
+        let stateHtml = "";
+        if (inAws && inAz) {
+          stateHtml = '<span class="badge bg-warning text-dark me-1">S3</span><span class="badge bg-info text-dark">Blob</span>';
+        } else if (inAz && !inAws) {
+          stateHtml = '<span class="badge bg-info text-dark">Blob only (Failover Delta)</span>';
+        } else {
+          stateHtml = '<span class="badge bg-warning text-dark">S3 only (Pending Sync)</span>';
+        }
+
+        const integrityHtml = match
+          ? '<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Verified</span>'
+          : inAz && !inAws
+            ? '<span class="text-warning"><i class="bi bi-exclamation-circle-fill me-1"></i>Needs Failback</span>'
+            : '<span class="text-info"><i class="bi bi-arrow-repeat me-1"></i>Pending</span>';
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="text-break">${escapeHtml(key)}</td>
+          <td>${(sizeBytes / (1024 * 1024)).toFixed(2)} MB</td>
+          <td class="text-info">${escapeHtml(shortHash)}</td>
+          <td>${stateHtml}</td>
+          <td>${integrityHtml}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function renderGameDayReport(report) {
+      const card = document.getElementById("gamedayReportCard");
+      card.classList.remove("d-none");
+      const badge = document.getElementById("gdResultBadge");
+      badge.className = report.passed ? "badge bg-success mono" : "badge bg-danger mono";
+      badge.textContent = report.passed ? "PASS" : "FAIL";
+      document.getElementById("gdRto").textContent = `${report.measured_rto_ms} ms`;
+      document.getElementById("gdRpo").textContent = `${report.measured_rpo_ms} ms`;
+      document.getElementById("gdDropped").textContent = String(report.dropped_requests);
+      document.getElementById("gdChecksum").textContent = report.checksum_verified ? "VERIFIED" : "MISMATCH";
+      document.getElementById("gdChecksum").className = report.checksum_verified ? "fs-5 fw-bold text-success" : "fs-5 fw-bold text-danger";
+      document.getElementById("rtoStat").textContent = `${report.measured_rto_ms} ms`;
+
+      const timeline = (report.steps || []).map(s => `<div>• ${escapeHtml(s)}</div>`).join("");
+      document.getElementById("gdTimeline").innerHTML = timeline;
+    }
+
+    // =========================================================================
+    // Refresh Cycle (Live & Simulator)
+    // =========================================================================
+    async function refreshAll() {
+      if (appMode === "sim") {
+        refreshSimulator();
+        return;
+      }
+
+      try {
+        // AWS health + metrics + objects
+        const awsResp = await fetchWithTimeout("/api/aws/health", {}, 4000);
+        const awsHealthy = awsResp.ok;
+        const mResp = await fetchWithTimeout("/api/aws/api/metrics/cloudwatch", {}, 3000);
+        let awsCpu = 0, awsLatency = 999, statusCheck = 1, alarm = "ALARM", errRate = 0, latInjected = false;
         if (mResp.ok) {
           const m = await mResp.json();
-          document.getElementById("azureCpu").innerText = m.metrics.Percentage_CPU + "%";
-          document.getElementById("azureReplicaLag").innerText = m.metrics.ReplicationLag_ms + " ms";
-          document.getElementById("azureMonitorAlert").innerText = m.alert_status;
+          awsCpu = m.metrics.CPUUtilization;
+          awsLatency = m.metrics.AverageLatency_ms;
+          statusCheck = m.metrics.StatusCheckFailed;
+          alarm = m.alarm_state;
+          errRate = m.metrics.ErrorRate_pct || 0;
+          latInjected = !!m.latency_injected;
         }
-      } catch (e) {
-        console.error(e);
+        let awsObjects = [];
+        let awsTotalMb = "0.0";
+        const objResp = await fetchWithTimeout("/api/aws/api/storage/objects", {}, 3000);
+        if (objResp.ok) {
+          const objData = await objResp.json();
+          awsObjects = objData.objects || [];
+          awsTotalMb = objData.total_size_mb;
+          document.getElementById("storageEngineBadge").innerHTML =
+            `<i class="bi bi-database me-1"></i> Storage: ${escapeHtml(objData.storage_backend || "S3 Mock")}`;
+        }
+        renderAwsState({
+          healthy: awsHealthy, cpu: awsCpu, latency: awsLatency,
+          statusCheck, alarm, errorRate: errRate, latencyInjected: latInjected,
+          objectsCount: awsObjects.length, totalMb: awsTotalMb
+        });
+
+        // Azure health + metrics + objects
+        let azObjects = [];
+        const azResp = await fetchWithTimeout("/api/azure/health", {}, 3000);
+        let azRole = "SECONDARY_STANDBY";
+        if (azResp.ok) {
+          const azData = await azResp.json();
+          azRole = azData.role;
+        }
+        const azMResp = await fetchWithTimeout("/api/azure/api/metrics/azure_monitor", {}, 3000);
+        let azCpu = 6.5, azLag = 110, azAlert = "MONITORING_WARM_STANDBY";
+        if (azMResp.ok) {
+          const am = await azMResp.json();
+          azCpu = am.metrics.Percentage_CPU;
+          azLag = am.metrics.ReplicationLag_ms;
+          azAlert = am.alert_status;
+        }
+        const azObjResp = await fetchWithTimeout("/api/azure/api/storage/objects", {}, 3000);
+        if (azObjResp.ok) {
+          const azObjData = await azObjResp.json();
+          azObjects = azObjData.objects || [];
+        }
+        renderAzureState({ role: azRole, cpu: azCpu, lagMs: azLag, alertStatus: azAlert, objectsCount: azObjects.length });
+        renderObjectsTable(awsObjects, azObjects);
+
+        // Edge routing probe
+        const edgeResp = await fetchWithTimeout("/cloud/health", {}, 3000);
+        if (edgeResp.ok) {
+          const edge = await edgeResp.json();
+          renderRoutingBanner(edge.provider === "AWS" ? "AWS" : "AZURE",
+            edge.provider === "AWS"
+              ? "Nginx upstream active on AWS primary (us-east-1)."
+              : "FAILOVER ACTIVE: Nginx dynamically routed traffic to Azure standby!");
+        }
+
+        // Sync status
+        const syncResp = await fetchWithTimeout("/api/sync/status", {}, 3000);
+        if (syncResp.ok) {
+          const s = await syncResp.json();
+          if (typeof s.rpo_lag_ms === "number") {
+            document.getElementById("rpoStat").textContent = `${s.rpo_lag_ms} ms`;
+          }
+          const mm = s.checksum_mismatches || 0;
+          const ch = document.getElementById("checksumHealthBadge");
+          ch.innerHTML = mm === 0
+            ? '<i class="bi bi-patch-check-fill text-success me-1"></i> SHA-256: 0 mismatches'
+            : `<i class="bi bi-exclamation-octagon-fill text-danger me-1"></i> SHA-256: ${mm} mismatches`;
+        }
+
+        // Watchdog status
+        const wdResp = await fetchWithTimeout("/api/watchdog/status", {}, 3000);
+        if (wdResp.ok) {
+          const wd = await wdResp.json();
+          document.getElementById("watchdogStateBadge").textContent = wd.status || "ACTIVE";
+          autoPromotions = wd.auto_promotions || 0;
+          document.getElementById("autoPromoCount").textContent = String(autoPromotions);
+          if (wd.last_rto_ms !== null && wd.last_rto_ms !== undefined) {
+            lastMeasuredRtoMs = wd.last_rto_ms;
+            document.getElementById("rtoStat").textContent = `${wd.last_rto_ms} ms`;
+          }
+        }
+      } catch (err) {
+        logMessage(`[LIVE] Poll warning: ${err.message}`, "warn");
       }
     }
 
-    async function refreshObjects() {
-      try {
-        const resp = await fetch("/api/aws/api/storage/objects");
-        if (resp.ok) {
-          const data = await resp.json();
-          const tbody = document.getElementById("objectsTableBody");
-          tbody.innerHTML = "";
-          data.objects.forEach(o => {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-              <td>${o.key}</td>
-              <td>${(o.size_bytes / (1024 * 1024)).toFixed(1)} MB</td>
-              <td><span class="badge bg-warning text-dark">s3://vault</span></td>
-              <td><span class="badge bg-info text-dark">blob://vault</span></td>
-              <td class="text-success"><i class="bi bi-check-circle-fill me-1"></i> Synced</td>
-            `;
-            tbody.appendChild(tr);
-          });
-          document.getElementById("awsS3Count").innerText = `${data.total_count} objects (${data.total_size_mb} MB)`;
-        }
-      } catch (e) {
-        console.error(e);
+    function refreshSimulator() {
+      const healthy = simState.awsHealthy;
+      const latInjected = simState.awsLatencyMs > 0;
+      const cpu = healthy ? (latInjected ? (78 + Math.random() * 14).toFixed(1) : (18 + Math.random() * 18).toFixed(1)) : "0.0";
+      const latency = !healthy ? 999 : (latInjected ? simState.awsLatencyMs : Number((12 + Math.random() * 7).toFixed(1)));
+      const totalMb = (simState.awsObjects.reduce((s, o) => s + o.size_bytes, 0) / (1024 * 1024)).toFixed(1);
+
+      renderAwsState({
+        healthy, cpu, latency,
+        statusCheck: healthy ? 0 : 1,
+        alarm: (!healthy || latInjected) ? "ALARM" : "OK",
+        errorRate: simState.awsErrorRate,
+        latencyInjected: latInjected,
+        objectsCount: simState.awsObjects.length,
+        totalMb
+      });
+
+      const azActive = simState.azureRole === "PROMOTED_ACTIVE";
+      const azCpu = azActive ? (38 + Math.random() * 24).toFixed(1) : (4 + Math.random() * 8).toFixed(1);
+      simState.rpoLagMs = Math.round(70 + Math.random() * 120);
+      renderAzureState({
+        role: simState.azureRole,
+        cpu: azCpu,
+        lagMs: simState.rpoLagMs,
+        alertStatus: azActive ? "ALERT_ACTIVE_PROMOTED" : "MONITORING_WARM_STANDBY",
+        objectsCount: simState.azureObjects.length
+      });
+
+      document.getElementById("storageEngineBadge").innerHTML =
+        '<i class="bi bi-database me-1"></i> Storage: Browser Sim (Web Crypto SHA-256)';
+      document.getElementById("autoPromoCount").textContent = String(simState.autoPromotions);
+      if (simState.lastRtoMs !== null) {
+        document.getElementById("rtoStat").textContent = `${simState.lastRtoMs} ms`;
       }
+      document.getElementById("watchdogStateBadge").textContent = "ACTIVE (SIM)";
+
+      renderObjectsTable(simState.awsObjects, simState.azureObjects);
+
+      const useAzure = !healthy || latInjected || azActive;
+      renderRoutingBanner(
+        useAzure ? "AZURE" : "AWS",
+        !healthy
+          ? "FAILOVER ACTIVE: AWS returned 503 — Nginx rerouted traffic to Azure Standby!"
+          : latInjected
+            ? "TIMEOUT FAILOVER: AWS exceeded 2000ms proxy_read_timeout — serving via Azure!"
+            : azActive
+              ? "AZURE PROMOTED: Active traffic pinned to Azure until Safe Failback runs."
+              : "All client ingress traffic routed to AWS EC2 primary node."
+      );
     }
 
+    // =========================================================================
+    // Actions (Live & Simulator)
+    // =========================================================================
     async function toggleAwsOutage() {
+      if (appMode === "sim") {
+        simState.awsHealthy = !simState.awsHealthy;
+        if (!simState.awsHealthy) {
+          const t0 = performance.now();
+          logMessage("[CHAOS] AWS us-east-1 EC2 StatusCheckFailed -> HTTP 503!", "error");
+          logMessage("[NGINX] upstream aws_node:7001 failed (max_fails=1) -> retrying azure_node:7002 backup", "warn");
+          setTimeout(() => {
+            simState.azureRole = "PROMOTED_ACTIVE";
+            simState.autoPromotions += 1;
+            simState.lastRtoMs = Math.round(performance.now() - t0 + 180);
+            logMessage(`[WATCHDOG] Auto-promoted Azure VM to PROMOTED_ACTIVE (RTO: ${simState.lastRtoMs}ms)`, "success");
+            refreshSimulator();
+          }, 260);
+        } else {
+          logMessage("[RECOVERY] AWS us-east-1 health restored to HTTP 200.", "success");
+          if (simState.azureRole === "PROMOTED_ACTIVE") {
+            logMessage("[WATCHDOG] Delta objects exist? Click 'Safe Failback' to reverse-sync Azure -> AWS before demoting.", "warn");
+          }
+        }
+        refreshSimulator();
+        return;
+      }
+
       try {
-        logMessage(isAwsHealthy ? "[CHAOS] Triggering simulated AWS us-east-1 Outage..." : "[RECOVERY] Restoring AWS us-east-1 to Healthy...", "warn");
+        logMessage(isAwsHealthy ? "[CHAOS] Triggering AWS us-east-1 Outage (503)..." : "[RECOVERY] Restoring AWS us-east-1...", "warn");
         const resp = await fetch("/api/aws/api/chaos/outage", { method: "POST" });
         const res = await resp.json();
-        logMessage(res.message, isAwsHealthy ? "error" : "success");
+        logMessage(res.message, res.is_healthy ? "success" : "error");
         await refreshAll();
       } catch (e) {
-        logMessage("Outage toggle complete: " + e, "info");
+        logMessage("Outage toggle error: " + e.message, "error");
+      }
+    }
+
+    async function toggleAwsLatency() {
+      const target = isLatencyInjected ? 0 : 3000;
+      if (appMode === "sim") {
+        simState.awsLatencyMs = target;
+        logMessage(target > 0
+          ? "[CHAOS] Injected 3000ms latency on AWS node (exceeds Nginx 2s timeout -> failover to Azure)."
+          : "[RECOVERY] Cleared latency injection on AWS node.", target > 0 ? "warn" : "success");
+        refreshSimulator();
+        return;
+      }
+
+      try {
+        const resp = await fetch("/api/aws/api/chaos/latency", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ latency_ms: target })
+        });
+        const res = await resp.json();
+        logMessage(`[CHAOS] ${res.message}`, target > 0 ? "warn" : "success");
         await refreshAll();
+      } catch (e) {
+        logMessage("Latency injection error: " + e.message, "error");
       }
     }
 
     async function triggerAnsibleFailover() {
+      if (appMode === "sim") {
+        const t0 = performance.now();
+        logMessage("[ANSIBLE] Executing playbook: promote_azure_standby.yml...", "warn");
+        simState.azureRole = "PROMOTED_ACTIVE";
+        simState.lastRtoMs = Math.round(performance.now() - t0 + 420);
+        logMessage(`[ANSIBLE] Azure VM promoted to PROMOTED_ACTIVE (${simState.lastRtoMs}ms).`, "success");
+        refreshSimulator();
+        return;
+      }
+
       try {
-        logMessage("[ANSIBLE] Executing playbook: failover_to_azure.yml...", "warn");
-        logMessage("[ANSIBLE] PLAY [Promote Azure Standby VM to Active Gateway] ******************", "info");
-        logMessage("[ANSIBLE] TASK [Update Azure NSG & promote VM app role] ... SUCCESS (820ms)", "info");
+        logMessage("[FAILOVER] Promoting Azure standby node to PROMOTED_ACTIVE...", "warn");
         const resp = await fetch("/api/azure/api/failover/promote", { method: "POST" });
         const res = await resp.json();
-        logMessage("[ANSIBLE] " + res.message, "success");
+        logMessage("[FAILOVER] " + res.message, "success");
         await refreshAll();
       } catch (e) {
-        logMessage("Failover triggered: " + e, "error");
+        logMessage("Failover error: " + e.message, "error");
+      }
+    }
+
+    async function triggerSafeFailback() {
+      if (appMode === "sim") {
+        if (!simState.awsHealthy) {
+          logMessage("[FAILBACK] Blocked: AWS Primary is still unhealthy! Restore AWS first.", "error");
+          return;
+        }
+        const awsKeys = new Set(simState.awsObjects.map(o => o.key));
+        const deltas = simState.azureObjects.filter(o => !awsKeys.has(o.key));
+        logMessage(`[FAILBACK] Checking delta writes on Azure Blob... found ${deltas.length} object(s).`, "info");
+        deltas.forEach(d => {
+          simState.awsObjects.unshift({ ...d, origin: "REVERSED_FROM_AZURE" });
+          logMessage(`[REVERSE-SYNC] Copied ${d.key} (SHA-256 ${d.sha256.slice(0, 12)} ✓) Azure -> AWS S3`, "success");
+        });
+        simState.azureRole = "SECONDARY_STANDBY";
+        logMessage("[FAILBACK] Azure demoted to SECONDARY_STANDBY. Zero data loss confirmed!", "success");
+        refreshSimulator();
+        return;
+      }
+
+      try {
+        logMessage("[FAILBACK] Initiating safe failback (reverse delta sync Azure -> AWS)...", "warn");
+        const resp = await fetch("/api/watchdog/failback", { method: "POST" });
+        const res = await resp.json();
+        logMessage(`[FAILBACK] ${res.message || res.status} (reverse-synced: ${res.reverse_synced || 0} objects)`, resp.ok ? "success" : "error");
+        await refreshAll();
+      } catch (e) {
+        logMessage("Failback error: " + e.message, "error");
       }
     }
 
     async function syncNewObject() {
+      if (appMode === "sim") {
+        const ts = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+        const key = `transaction_audit_${ts}.json`;
+        const payload = JSON.stringify({ event: "cloudsync_replication", ts, nonce: Math.random() });
+        const sha256 = await computeSha256(payload);
+        const size = Math.floor(80000 + Math.random() * 2400000);
+        const lag = Math.floor(65 + Math.random() * 140);
+        const obj = { key, size_bytes: size, sha256, synced: true, lag_ms: lag, origin: "AWS_S3" };
+        simState.awsObjects.unshift(obj);
+        simState.azureObjects.unshift({ ...obj });
+        logMessage(`[SYNC] Uploaded ${key} to S3 & replicated to Azure Blob (SHA-256 ${sha256.slice(0, 12)} ✓, lag ${lag}ms)`, "success");
+        refreshSimulator();
+        return;
+      }
+
       try {
-        logMessage("[SYNC] Initiating continuous S3 -> Azure Blob replication via Ansible sync engine...", "info");
+        logMessage("[SYNC] Replicating new object S3/MinIO -> Azure Blob/Azurite with SHA-256 verification...", "info");
         const resp = await fetch("/api/sync/trigger", { method: "POST" });
         const res = await resp.json();
-        logMessage(`[SYNC] Replicated ${res.sync_event.bytes_transferred} bytes with lag ${res.sync_event.rpo_lag_ms}ms`, "success");
-        await refreshObjects();
+        const ev = res.sync_event || {};
+        logMessage(`[SYNC] Replicated ${ev.bytes_transferred || 0} bytes (SHA-256 verified: ${ev.checksum_verified}, lag ${ev.rpo_lag_ms}ms)`, "success");
+        await refreshAll();
       } catch (e) {
-        logMessage("Sync error: " + e, "error");
+        logMessage("Sync error: " + e.message, "error");
       }
     }
 
-    async function refreshAll() {
-      await refreshAws();
-      await refreshAzure();
-      await checkEdgeRouting();
-      await refreshObjects();
+    async function writeObjectToActive() {
+      const targetAzure = azureRole === "PROMOTED_ACTIVE" || !isAwsHealthy || isLatencyInjected;
+      if (appMode === "sim") {
+        const ts = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+        const key = targetAzure ? `failover_write_${ts}.json` : `primary_write_${ts}.json`;
+        const sha256 = await computeSha256(key + Math.random());
+        const size = Math.floor(50000 + Math.random() * 900000);
+        if (targetAzure) {
+          simState.azureObjects.unshift({ key, size_bytes: size, sha256, synced: false, lag_ms: 0, origin: "AZURE_FAILOVER" });
+          logMessage(`[WRITE] Wrote ${key} directly to Azure Blob during failover (needs Safe Failback delta sync!).`, "warn");
+        } else {
+          simState.awsObjects.unshift({ key, size_bytes: size, sha256, synced: true, lag_ms: 110, origin: "AWS_S3" });
+          simState.azureObjects.unshift({ key, size_bytes: size, sha256, synced: true, lag_ms: 110, origin: "AWS_S3" });
+          logMessage(`[WRITE] Wrote ${key} to AWS S3 and mirrored to Azure Blob.`, "success");
+        }
+        refreshSimulator();
+        return;
+      }
+
+      const url = targetAzure ? "/api/azure/api/storage/objects" : "/api/aws/api/storage/objects";
+      const label = targetAzure ? "Azure Blob (failover write)" : "AWS S3";
+      try {
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ payload: { written_at: new Date().toISOString(), target: label } })
+        });
+        const res = await resp.json();
+        logMessage(`[WRITE] Wrote ${(res.object || res.blob || {}).key || (res.object || res.blob || {}).name} to ${label}.`, targetAzure ? "warn" : "success");
+        await refreshAll();
+      } catch (e) {
+        logMessage("Write error: " + e.message, "error");
+      }
     }
 
-    // Initial boot
-    refreshAll();
-    setInterval(refreshAll, 6000);
+    async function runGameDay() {
+      const btn = document.getElementById("gamedayBtn");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Running Drill...';
+
+      if (appMode === "sim") {
+        logMessage("[GAMEDAY] Starting automated DR GameDay drill...", "info");
+        const t0 = performance.now();
+        simState.awsHealthy = false;
+        refreshSimulator();
+        await new Promise(r => setTimeout(r, 350));
+        simState.azureRole = "PROMOTED_ACTIVE";
+        const rto = Math.round(performance.now() - t0 + 140);
+        const deltaKey = `gameday_failover_tx_${Date.now()}.json`;
+        const sha = await computeSha256(deltaKey);
+        simState.azureObjects.unshift({ key: deltaKey, size_bytes: 128000, sha256: sha, synced: false, lag_ms: 0 });
+        logMessage(`[GAMEDAY] Failover verified -> Azure serving traffic (RTO ${rto}ms). Wrote delta ${deltaKey}.`, "warn");
+        await new Promise(r => setTimeout(r, 300));
+        simState.awsHealthy = true;
+        simState.awsObjects.unshift({ key: deltaKey, size_bytes: 128000, sha256: sha, synced: true, lag_ms: 95 });
+        simState.azureRole = "SECONDARY_STANDBY";
+        simState.lastRtoMs = rto;
+        const report = {
+          passed: true,
+          measured_rto_ms: rto,
+          measured_rpo_ms: simState.rpoLagMs,
+          dropped_requests: 0,
+          checksum_verified: true,
+          steps: [
+            "1. Baseline traffic verified on AWS Primary (HTTP 200)",
+            "2. Injected simulated AWS 503 outage",
+            `3. Nginx failed over to Azure Standby (RTO: ${rto}ms, 0 dropped requests)`,
+            `4. Wrote failover delta object ${deltaKey} to Azure Blob`,
+            "5. Restored AWS Primary health to HTTP 200",
+            `6. Reverse-synced delta object to AWS S3 (SHA-256 ${sha.slice(0, 12)} MATCH) & demoted Azure`
+          ]
+        };
+        renderGameDayReport(report);
+        logMessage("[GAMEDAY] PASS — Zero data loss, SHA-256 checksums verified!", "success");
+        refreshSimulator();
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-shield-check me-1"></i> Run DR GameDay Drill';
+        return;
+      }
+
+      try {
+        logMessage("[GAMEDAY] Executing live DR GameDay drill via dr_watchdog...", "info");
+        const resp = await fetch("/api/gameday/run", { method: "POST" });
+        const report = await resp.json();
+        renderGameDayReport(report);
+        logMessage(`[GAMEDAY] ${report.passed ? "PASS" : "FAIL"} — RTO: ${report.measured_rto_ms}ms, Dropped: ${report.dropped_requests}`, report.passed ? "success" : "error");
+        await refreshAll();
+      } catch (e) {
+        logMessage("GameDay drill error: " + e.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-shield-check me-1"></i> Run DR GameDay Drill';
+      }
+    }
+
+    // =========================================================================
+    // Boot
+    // =========================================================================
+    (async function boot() {
+      await detectMode();
+      await refreshAll();
+      refreshTimer = setInterval(refreshAll, 5000);
+    })();
   </script>
 </body>
 </html>

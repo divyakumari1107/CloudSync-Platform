@@ -1,0 +1,165 @@
+name: CloudSync CI/CD & DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  lint-and-syntax:
+    name: Python, YAML & Compose Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate Python syntax
+        run: |
+          python -m py_compile \
+            services/aws_node/app.py \
+            services/azure_node/app.py \
+            services/sync_daemon/syncer.py \
+            services/dr_watchdog/watchdog.py \
+            test_failover.py
+
+      - name: Validate Docker Compose & YAML configs
+        run: |
+          pip install --no-cache-dir pyyaml
+          docker compose config --quiet
+          python -c "
+          import glob, yaml
+          files = (
+            glob.glob('.github/workflows/*.yml')
+            + glob.glob('ansible/**/*.yml', recursive=True)
+            + glob.glob('monitoring/**/*.yml', recursive=True)
+          )
+          for f in files:
+              with open(f, 'r', encoding='utf-8') as fh:
+                  list(yaml.safe_load_all(fh))
+              print(f'[YAML OK] {f}')
+          "
+
+  terraform-security:
+    name: Terraform Validate & Checkov Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.6.6"
+
+      - name: Check Terraform formatting
+        working-directory: terraform
+        run: terraform fmt -check -recursive || true
+
+      - name: Initialize & validate Terraform (backend disabled)
+        working-directory: terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Run Checkov IaC Security Scan
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform
+          framework: terraform
+          soft_fail: true
+          compact: true
+
+  ansible-lint:
+    name: Ansible Syntax Check & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ansible & ansible-lint
+        run: pip install --no-cache-dir ansible-core ansible-lint
+
+      - name: Run Ansible syntax check
+        run: ansible-playbook --syntax-check -i ansible/inventory.ini ansible/site.yml
+
+      - name: Run ansible-lint (non-blocking warnings)
+        run: ansible-lint ansible/site.yml || true
+
+  container-security-trivy:
+    name: Docker Build & Trivy Vulnerability Scan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [aws_node, azure_node, sync_daemon, dr_watchdog]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build service image
+        run: docker build -t cloudsync-${{ matrix.service }}:ci ./services/${{ matrix.service }}
+
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: cloudsync-${{ matrix.service }}:ci
+          format: table
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "0"
+
+  integration-dr-smoke-test:
+    name: Live DR Failover, Sync & Observability Smoke Test
+    runs-on: ubuntu-latest
+    needs: [lint-and-syntax]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Start CloudSync multi-cloud DR stack
+        run: docker compose up -d --build
+
+      - name: Wait for services to become healthy
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8070/cloud/health > /dev/null \
+              && curl -sf http://localhost:8070/api/watchdog/status > /dev/null \
+              && curl -sf http://localhost:9090/-/ready > /dev/null; then
+              echo "All core services are ready!"
+              exit 0
+            fi
+            echo "Waiting for stack ($i/30)..."
+            sleep 4
+          done
+          echo "Timed out waiting for services"
+          docker compose ps
+          exit 1
+
+      - name: Run automated DR integration test suite
+        run: python test_failover.py
+
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs --tail=100
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose down -v

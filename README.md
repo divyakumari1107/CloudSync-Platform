@@ -100,11 +100,24 @@ docker compose up -d --build
 ```
 
 ### Access Platform Endpoints
-- **Multi-Cloud DR Dashboard**: [http://localhost:8070](http://localhost:8070)
+- **Multi-Cloud DR Dashboard (Live + Dual-Mode Simulator)**: [http://localhost:8070](http://localhost:8070)
 - **Active Edge Routing Probe**: [http://localhost:8070/cloud/health](http://localhost:8070/cloud/health)
 - **AWS Primary Node API**: [http://localhost:8070/api/aws/health](http://localhost:8070/api/aws/health)
 - **Azure Standby Node API**: [http://localhost:8070/api/azure/health](http://localhost:8070/api/azure/health)
-- **Cross-Cloud Sync Engine**: [http://localhost:8070/api/sync/status](http://localhost:8070/api/sync/status)
+- **Cross-Cloud Sync Engine (SHA-256)**: [http://localhost:8070/api/sync/status](http://localhost:8070/api/sync/status)
+- **DR Watchdog Controller**: [http://localhost:8070/api/watchdog/status](http://localhost:8070/api/watchdog/status)
+- **DR GameDay Reports**: [http://localhost:8070/api/gameday/reports](http://localhost:8070/api/gameday/reports)
+- **Grafana DR Dashboard**: [http://localhost:3000](http://localhost:3000) (`admin` / `cloudsync`)
+- **Prometheus Metrics**: [http://localhost:9090](http://localhost:9090)
+- **Alertmanager**: [http://localhost:9093](http://localhost:9093)
+- **MinIO S3 Console**: [http://localhost:9001](http://localhost:9001) (`minioadmin` / `minioadmin`)
+
+### Advanced DR Capabilities (v2.0)
+- **Dual-Mode Live Dashboard**: Automatically connects to the live Docker/Nginx backend locally, or falls back to an **Interactive Browser Simulator** (with real Web Crypto SHA-256 checksums) on GitHub Pages / Vercel.
+- **Real Cross-Cloud Storage Emulation**: **MinIO** (S3-compatible) + **Azurite** (Azure Blob emulator) with continuous background **SHA-256 verified replication** and **reverse delta sync** for zero-data-loss failback.
+- **DR Watchdog & GameDay Automation**: Automatic Azure promotion on consecutive AWS failures, safe failback after reverse delta sync, Alertmanager webhook handling, and 1-click **DR GameDay Drills** measuring real RTO, RPO, dropped requests, and checksum integrity.
+- **Chaos Engineering & Observability**: Supports `503` outage simulation, `3000ms` latency timeout failover, and partial error-rate injection — all monitored via **Prometheus + Alertmanager + auto-provisioned Grafana dashboards**.
+- **CI/CD & DevSecOps**: [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs Python/YAML checks, `docker compose config`, Terraform validation + Checkov scan, Ansible syntax/lint, Trivy container scans, and an end-to-end DR smoke test.
 
 ### Run Automated Integration Test Suite
 ```powershell

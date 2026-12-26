@@ -1,0 +1,138 @@
+{
+  "id": null,
+  "uid": "cloudsync-dr-overview",
+  "title": "CloudSync Multi-Cloud DR & Failover Overview",
+  "tags": ["cloudsync", "multi-cloud", "disaster-recovery"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "AWS StatusCheckFailed (0=OK, 1=DOWN)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_aws_status_check_failed", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Azure Promoted Active (0=Standby, 1=Active)",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_azure_is_promoted", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Last Measured RTO (ms)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_watchdog_last_rto_ms", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "RPO Replication Lag (ms)",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_sync_rpo_lag_ms", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 1000 },
+              { "color": "red", "value": 5000 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "AWS vs Azure CPU Utilization (%)",
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 7 },
+      "targets": [
+        { "expr": "cloudsync_aws_cpu_percent", "legendFormat": "AWS EC2 CPU %", "refId": "A" },
+        { "expr": "cloudsync_azure_cpu_percent", "legendFormat": "Azure VM CPU %", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 0, "max": 100 } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "AWS Latency & Replication Lag (ms)",
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 7 },
+      "targets": [
+        { "expr": "cloudsync_aws_latency_ms", "legendFormat": "AWS Latency (ms)", "refId": "A" },
+        { "expr": "cloudsync_sync_rpo_lag_ms", "legendFormat": "RPO Lag (ms)", "refId": "B" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ms" } }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "SHA-256 Checksum Mismatches",
+      "gridPos": { "x": 0, "y": 11, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_sync_checksum_mismatches", "refId": "A" }],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "stat",
+      "title": "Watchdog Auto-Promotions",
+      "gridPos": { "x": 6, "y": 11, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_watchdog_auto_promotions_total", "refId": "A" }]
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Safe Failbacks Completed",
+      "gridPos": { "x": 12, "y": 11, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_watchdog_failbacks_total", "refId": "A" }]
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Total Replicated Bytes",
+      "gridPos": { "x": 18, "y": 11, "w": 6, "h": 4 },
+      "targets": [{ "expr": "cloudsync_sync_bytes_transferred_total", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "bytes" } }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+groups:
+  - name: cloudsync_dr_alerts
+    rules:
+      - alert: CloudSyncAWSPrimaryDown
+        expr: cloudsync_aws_status_check_failed == 1
+        for: 5s
+        labels:
+          severity: critical
+          cloud: aws
+        annotations:
+          summary: "AWS Primary node (us-east-1) failed status check"
+          description: "EC2 primary node returned StatusCheckFailed=1. Triggering Azure standby promotion."
+
+      - alert: CloudSyncAWSHighLatency
+        expr: cloudsync_aws_latency_ms > 500
+        for: 10s
+        labels:
+          severity: warning
+          cloud: aws
+        annotations:
+          summary: "AWS Primary node latency exceeded 500ms"
+          description: "Average latency is {{ $value }}ms; risk of Nginx timeout failover."
+
+      - alert: CloudSyncAzurePromoted
+        expr: cloudsync_azure_is_promoted == 1
+        for: 0s
+        labels:
+          severity: warning
+          cloud: azure
+        annotations:
+          summary: "Azure Standby VM promoted to PROMOTED_ACTIVE"
+          description: "Traffic has failed over to Microsoft Azure (East US 2)."
+
+      - alert: CloudSyncHighReplicationLag
+        expr: cloudsync_sync_rpo_lag_ms > 5000
+        for: 20s
+        labels:
+          severity: warning
+          service: sync_daemon
+        annotations:
+          summary: "Cross-cloud replication RPO lag above 5s"
+          description: "Measured RPO lag is {{ $value }}ms between S3/MinIO and Azure Blob/Azurite."
+
+      - alert: CloudSyncChecksumMismatch
+        expr: cloudsync_sync_checksum_mismatches > 0
+        for: 0s
+        labels:
+          severity: critical
+          service: sync_daemon
+        annotations:
+          summary: "SHA-256 checksum mismatch detected across clouds"
+          description: "Cross-cloud object integrity check found {{ $value }} mismatch(es)."
